@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MUN WAR ROOM</title>
+<style>
+:root{--bg:#000;--panel:#0a0f0a;--neon:#39ff14;--dim:#1c4a12;--text:#d8ffd0;--mute:#7fa377;--red:#ff2d55;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;background-image:radial-gradient(circle at 50% -10%,#0f3a08 0,transparent 55%)}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 60px}
+h1{font:900 clamp(30px,8vw,56px)/1 Impact,"Arial Black",sans-serif;letter-spacing:2px;margin:10px 0 4px;color:var(--neon);text-shadow:0 0 12px var(--neon),0 0 32px #1fa30a}
+.sub{color:var(--mute);margin:0 0 22px;font-size:13px;letter-spacing:3px;text-transform:uppercase}
+.card{background:var(--panel);border:1px solid var(--dim);border-radius:6px;padding:16px;margin-bottom:16px;box-shadow:0 0 18px #39ff1410}
+h2{margin:0 0 12px;font-size:13px;letter-spacing:3px;color:var(--neon);text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+label{display:block;font-size:11px;color:var(--mute);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}
+input,textarea,select{width:100%;background:#000;color:var(--neon);border:1px solid var(--dim);border-radius:4px;padding:10px;font:inherit}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--neon);box-shadow:0 0 10px #39ff1450}
+textarea{min-height:70px;resize:vertical}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+button{background:#000;color:var(--neon);border:1px solid var(--neon);border-radius:4px;padding:11px 16px;font:700 13px inherit;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:.15s}
+button:hover,button.on{background:var(--neon);color:#000;box-shadow:0 0 20px var(--neon)}
+button:disabled{opacity:.4;cursor:wait}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:12px}
+.row>div{flex:1;min-width:150px}
+.item{border-left:3px solid var(--neon);background:#050a05;padding:10px 12px;margin:10px 0;border-radius:0 4px 4px 0}
+.item.poi{border-color:var(--red)}
+.item b{color:var(--neon)}
+.tag{display:inline-block;font-size:10px;letter-spacing:2px;padding:1px 6px;border:1px solid var(--dim);color:var(--mute);margin-right:6px;text-transform:uppercase}
+a{color:var(--neon);word-break:break-all}
+.small{font-size:12px;color:var(--mute)}
+.warn{border:1px dashed #6b5b00;color:#d9c34a;padding:10px;font-size:12px;margin-top:12px;border-radius:4px}
+.copy{float:right;padding:3px 8px;font-size:10px}
+.pulse{animation:p 1s infinite}@keyframes p{50%{opacity:.3}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>MUN WAR ROOM</h1>
+  <p class="sub">Dominate the committee // ☢ radioactive debate prep</p>
+
+  <div class="card">
+    <h2>01 // Portfolio</h2>
+    <div class="grid">
+      <div><label>Your name</label><input id="name" placeholder="Delegate name"></div>
+      <div><label>Country / Portfolio</label><input id="country" placeholder="e.g. India"></div>
+      <div><label>Committee</label><input id="committee" placeholder="e.g. UNSC, UNHRC, DISEC"></div>
+    </div>
+    <div style="margin-top:10px"><label>Agenda</label><textarea id="agenda" placeholder="e.g. Addressing the humanitarian crisis in Gaza"></textarea></div>
+    <div style="margin-top:10px"><label>Your country's stance / notes (optional)</label><textarea id="stance" placeholder="Key positions, allies, red lines…"></textarea></div>
+    <div class="small" id="saved" style="margin-top:8px">Saved automatically in this browser.</div>
+  </div>
+
+  <div class="tabs">
+    <button id="b-docs" onclick="run('docs')">📄 UN Documents</button>
+    <button id="b-poi" onclick="run('poi')">⚔ Aggressive POIs</button>
+    <button id="b-intel" onclick="run('intel')">☢ Facts &amp; Stats</button>
+  </div>
+
+  <div class="card" id="poiopts" style="display:none">
+    <h2>POI settings</h2>
+    <div class="row" style="margin-top:0">
+      <div><label>Target country (optional)</label><input id="target" placeholder="Who are you attacking?"></div>
+      <div><label>Their speech point (optional)</label><input id="claim" placeholder="What did they just claim?"></div>
+      <div><label>Intensity</label><select id="level"><option>Sharp</option><option selected>Aggressive</option><option>Super duper hyper aggressive</option></select></div>
+    </div>
+  </div>
+
+  <div class="card" id="out"><h2>Output</h2><div class="small">Fill your portfolio + agenda, then hit a button above.</div></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const F=['name','country','committee','agenda','stance'];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
+try{const s=JSON.parse(localStorage.getItem('mun')||'{}');F.forEach(k=>{if(s[k])$(k).value=s[k]})}catch(e){}
+F.forEach(k=>$(k).addEventListener('input',()=>{try{localStorage.setItem('mun',JSON.stringify(Object.fromEntries(F.map(f=>[f,$(f).value]))));$('saved').textContent='Saved ✓'}catch(e){}}));
+let sample=null;
+sample={json:async(p)=>{const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p})});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Server error '+r.status);return r.json()}};
+
+const ctx=()=>`Delegate portfolio: ${$('country').value||'(unspecified)'} in ${$('committee').value||'(unspecified committee)'}. Agenda: ${$('agenda').value}. Notes: ${$('stance').value||'none'}.`;
+const RULES=`You are an elite Model UN research coach. Accuracy is critical: NEVER invent documents, statistics, quotes or URLs. If unsure, omit the item. Return ONLY valid JSON, no markdown.`;
+
+function load(msg){$('out').innerHTML='<h2>Output</h2><div class="small pulse">'+esc(msg)+'</div>'}
+async function run(kind){
+  if(!$('agenda').value.trim()){alert('Enter your agenda first.');return}
+  $('poiopts').style.display=kind==='poi'?'block':'none';
+  if(!sample){try{sample=await claude.use('sample')}catch(e){}}
+  if(!sample){$('out').innerHTML='<h2>Output</h2><div class="warn">AI is unavailable in this view. Open the page signed in to Claude to use it.</div>';return}
+  ['docs','poi','intel'].forEach(k=>$('b-'+k).classList.toggle('on',k===kind));
+  load('Scanning…');
+  const btns=document.querySelectorAll('.tabs button');btns.forEach(b=>b.disabled=true);
+  try{
+    if(kind==='docs')await docs();else if(kind==='poi')await poi();else await intel();
+  }catch(e){$('out').innerHTML='<h2>Output</h2><div class="warn">Failed: '+esc(e&&e.message||e&&e.code||'unknown error')+'. Try again.</div>'}
+  btns.forEach(b=>b.disabled=false);
+}
+const head=t=>'<h2>'+t+'</h2>';
+const verify='<div class="warn">⚠ AI-generated. Open every link and confirm figures/symbols at the source before quoting them in committee. Never quote a number you have not checked.</div>';
+
+async function docs(){
+  const q=encodeURIComponent($('agenda').value.trim());
+  const r=await sample.json(`${RULES}\n${ctx()}\nList up to 8 REAL UN documents (resolutions, reports, treaties, SG reports) most relevant to this agenda that the delegate must read. Only include documents whose official symbol you are highly confident is correct (e.g. A/RES/70/1, S/RES/2334(2016)). Format: {"docs":[{"symbol":"","title":"","body":"GA|SC|HRC|ECOSOC|Other","why":"one sentence on why it matters for ${$('country').value||'the delegate'}"}]}`,{modelTier:'default'});
+  let h=head('UN Documents')+'<div class="item"><b>Search the official archives</b><br>'
+   +`<a href="https://digitallibrary.un.org/search?ln=en&p=${q}" target="_blank" rel="noopener">UN Digital Library</a> · `
+   +`<a href="https://documents.un.org/" target="_blank" rel="noopener">UN Official Documents System</a> · `
+   +`<a href="https://research.un.org/en" target="_blank" rel="noopener">UN Research Guides</a> · `
+   +`<a href="https://www.un.org/en/search?query=${q}" target="_blank" rel="noopener">un.org search</a> · `
+   +`<a href="https://www.securitycouncilreport.org/" target="_blank" rel="noopener">Security Council Report</a></div>`;
+  (r.docs||[]).forEach(d=>{const l='https://undocs.org/'+encodeURIComponent(d.symbol||'').replace(/%2F/g,'/');
+    h+=`<div class="item"><span class="tag">${esc(d.body)}</span><b>${esc(d.symbol)}</b> — ${esc(d.title)}<br><span class="small">${esc(d.why)}</span><br><a href="${l}" target="_blank" rel="noopener">Open document ↗</a> <span class="small">(if blank, search the symbol in the Digital Library)</span></div>`});
+  $('out').innerHTML=h+verify;
+}
+
+async function poi(){
+  const lvl=$('level').value,t=$('target').value.trim(),c=$('claim').value.trim();
+  const r=await sample.json(`${RULES}\n${ctx()}\nIntensity: ${lvl}. ${t?'Target delegate: '+t+'.':'Target: any opposing bloc.'} ${c?'They just claimed: '+c:''}\nWrite 8 Points of Information (POIs). Each must be ONE short question (max 30 words) in parliamentary style, designed to corner, expose contradictions, hypocrisy, broken commitments, or hard numbers in the target's position. Be ruthless but within MUN decorum: attack arguments and records, never personal insults, no slurs, no fabricated facts. Only reference facts you are confident are true. Format: {"pois":[{"q":"the POI","angle":"hypocrisy|data|legal|record|logic","followup":"short follow-up if they dodge"}]}`,{modelTier:'default'});
+  let h=head('POIs — '+esc(lvl));
+  (r.pois||[]).forEach((p,i)=>{h+=`<div class="item poi"><button class="copy" data-i="${i}">Copy</button><span class="tag">${esc(p.angle)}</span><br><b>"${esc(p.q)}"</b><br><span class="small">If they dodge → ${esc(p.followup)}</span></div>`});
+  $('out').innerHTML=h+verify;
+  document.querySelectorAll('.copy').forEach(b=>b.onclick=()=>{try{navigator.clipboard.writeText(r.pois[b.dataset.i].q);b.textContent='Copied'}catch(e){b.textContent='Select text'}});
+}
+
+async function intel(){
+  const r=await sample.json(`${RULES}\n${ctx()}\nGive 12 debate-ready facts/statistics on this agenda, favoring figures from UN bodies, World Bank, WHO, IMF, UNHCR, UNICEF, SIPRI, OHCHR etc. Each needs the exact organisation/report name and year, and a url ONLY if you are sure it is a real https page (otherwise give the organisation's main data portal). Rate confidence honestly (high = well-known widely published figure; medium = approximate). Also give 4 likely counter-arguments the opposition will use with a rebuttal each. Format: {"facts":[{"fact":"","stat":"","source":"","year":"","url":"","confidence":"high|medium","usage":"how to use it in a speech"}],"counters":[{"claim":"","rebuttal":""}]}`,{modelTier:'complex'});
+  let h=head('Facts, Stats & Sources');
+  (r.facts||[]).forEach(f=>{const u=safeUrl(f.url);h+=`<div class="item"><span class="tag">${esc(f.confidence)} conf.</span><b>${esc(f.stat)}</b><br>${esc(f.fact)}<br><span class="small">Source: ${esc(f.source)} (${esc(f.year)}) ${u?`· <a href="${esc(u)}" target="_blank" rel="noopener">link ↗</a>`:''}</span><br><span class="small">🎤 ${esc(f.usage)}</span></div>`});
+  h+=head('Expect these counters');
+  (r.counters||[]).forEach(c=>{h+=`<div class="item poi"><b>They say:</b> ${esc(c.claim)}<br><b>You hit back:</b> ${esc(c.rebuttal)}</div>`});
+  $('out').innerHTML=h+verify;
+}
+</script>
+</body>
+</html>
